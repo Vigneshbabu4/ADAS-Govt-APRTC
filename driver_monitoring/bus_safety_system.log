@@ -1,0 +1,68 @@
+2025-08-10 12:10:44,331 - INFO - Database connection successful
+2025-08-10 12:10:54,070 - WARNING - !!! ALERT: Yawn detected !!!
+2025-08-10 12:10:54,111 - INFO - Screenshot saved: static/screenshots\yawn_20250810_121054_314f94b5.jpg
+2025-08-10 12:10:54,128 - INFO - Alert saved to database: yawn
+2025-08-10 12:10:54,276 - INFO - Imported existing <module 'comtypes.gen' from 'C:\\Users\\Dell\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\comtypes\\gen\\__init__.py'>
+2025-08-10 12:10:54,276 - INFO - Using writeable comtypes cache directory: 'C:\Users\Dell\AppData\Local\Programs\Python\Python311\Lib\site-packages\comtypes\gen'
+2025-08-10 12:11:00,309 - INFO - Email sent to driver@example.com
+2025-08-10 12:11:01,771 - INFO - Screenshot saved: static/screenshots\drowsiness_20250810_121101_b51295e9.jpg
+2025-08-10 12:11:01,781 - INFO - Alert saved to database: drowsiness
+2025-08-10 12:11:02,793 - WARNING - !!! ALERT: Wake up! Sleeping detected! !!!
+2025-08-10 12:11:06,197 - INFO - Eyes opened after drowsiness alert
+2025-08-10 12:11:07,579 - INFO - Email sent to driver@example.com
+2025-08-10 12:11:08,349 - INFO - Screenshot saved: static/screenshots\drowsiness_20250810_121108_1f09e943.jpg
+2025-08-10 12:11:08,358 - INFO - Alert saved to database: drowsiness
+2025-08-10 12:11:09,357 - WARNING - !!! ALERT: Wake up! Sleeping detected! !!!
+2025-08-10 12:11:12,768 - INFO - Eyes opened after drowsiness alert
+2025-08-10 12:11:14,325 - INFO - Email sent to driver@example.com
+2025-08-10 12:11:15,006 - WARNING - !!! ALERT: Camera Blocked or Face Missing! !!!
+2025-08-10 12:11:15,015 - INFO - Screenshot saved: static/screenshots\camera_block_20250810_121115_65dd3658.jpg
+2025-08-10 12:11:15,030 - INFO - Alert saved to database: camera_block
+2025-08-10 12:11:19,191 - INFO - Shutting down system.
+2025-08-10 12:11:20,680 - INFO - Email sent to driver@example.com
+2025-08-10 12:13:44,767 - INFO - Database connection successful
+2025-08-10 12:13:49,831 - INFO - Screenshot saved: static/screenshots\drowsiness_20250810_121349_0a2cac03.jpg
+2025-08-10 12:13:49,860 - INFO - Alert saved to database: drowsiness
+2025-08-10 12:13:50,851 - WARNING - !!! ALERT: Wake up! Sleeping detected! !!!
+2025-08-10 12:13:51,023 - INFO - Imported existing <module 'comtypes.gen' from 'C:\\Users\\Dell\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\comtypes\\gen\\__init__.py'>
+2025-08-10 12:13:51,023 - INFO - Using writeable comtypes cache directory: 'C:\Users\Dell\AppData\Local\Programs\Python\Python311\Lib\site-packages\comtypes\gen'
+2025-08-10 12:13:54,548 - INFO - Eyes opened after drowsiness alert
+2025-08-10 12:13:55,195 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:13:55,624 - WARNING - !!! ALERT: Yawn detected !!!
+2025-08-10 12:13:55,624 - INFO - Screenshot saved: static/screenshots\yawn_20250810_121355_b93604a4.jpg
+2025-08-10 12:13:55,651 - INFO - Alert saved to database: yawn
+2025-08-10 12:14:00,732 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:14:05,450 - WARNING - !!! ALERT: Camera Blocked or Face Missing! !!!
+2025-08-10 12:14:05,450 - INFO - Screenshot saved: static/screenshots\camera_block_20250810_121405_a0bb511a.jpg
+2025-08-10 12:14:05,469 - INFO - Alert saved to database: camera_block
+2025-08-10 12:14:09,749 - INFO - Face detected again after camera block
+2025-08-10 12:14:10,646 - INFO - Screenshot saved: static/screenshots\drowsiness_20250810_121410_7e612007.jpg
+2025-08-10 12:14:10,663 - INFO - Alert saved to database: drowsiness
+2025-08-10 12:14:11,278 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:14:11,648 - WARNING - !!! ALERT: Wake up! Sleeping detected! !!!
+2025-08-10 12:14:15,060 - INFO - Eyes opened after drowsiness alert
+2025-08-10 12:14:15,526 - INFO - Shutting down system.
+2025-08-10 12:14:15,889 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:41:16,239 - INFO - Database connection successful
+2025-08-10 12:41:22,791 - WARNING - !!! ALERT: Yawn detected !!!
+2025-08-10 12:41:22,791 - INFO - Screenshot saved: static/screenshots\yawn_20250810_124122_969bdcd4.jpg
+2025-08-10 12:41:22,822 - INFO - Alert saved to database: yawn
+2025-08-10 12:41:22,963 - INFO - Imported existing <module 'comtypes.gen' from 'C:\\Users\\Dell\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\comtypes\\gen\\__init__.py'>
+2025-08-10 12:41:22,963 - INFO - Using writeable comtypes cache directory: 'C:\Users\Dell\AppData\Local\Programs\Python\Python311\Lib\site-packages\comtypes\gen'
+2025-08-10 12:41:26,813 - INFO - Screenshot saved: static/screenshots\drowsiness_20250810_124126_68665915.jpg
+2025-08-10 12:41:26,821 - INFO - Alert saved to database: drowsiness
+2025-08-10 12:41:27,829 - WARNING - !!! ALERT: Wake up! Sleeping detected! !!!
+2025-08-10 12:41:29,042 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:41:31,488 - INFO - Eyes opened after drowsiness alert
+2025-08-10 12:41:32,835 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:41:34,872 - WARNING - !!! ALERT: Camera Blocked or Face Missing! !!!
+2025-08-10 12:41:34,888 - INFO - Screenshot saved: static/screenshots\camera_block_20250810_124134_8cec778a.jpg
+2025-08-10 12:41:34,902 - INFO - Alert saved to database: camera_block
+2025-08-10 12:41:38,009 - INFO - Face detected again after camera block
+2025-08-10 12:41:39,915 - INFO - Email sent to vigneshguthi3212@gmail.com
+2025-08-10 12:41:50,151 - INFO - Screenshot saved: static/screenshots\drowsiness_20250810_124150_d5ccd497.jpg
+2025-08-10 12:41:50,157 - INFO - Alert saved to database: drowsiness
+2025-08-10 12:41:51,156 - WARNING - !!! ALERT: Wake up! Sleeping detected! !!!
+2025-08-10 12:41:54,632 - INFO - Eyes opened after drowsiness alert
+2025-08-10 12:41:55,020 - INFO - Shutting down system.
+2025-08-10 12:41:55,780 - INFO - Email sent to vigneshguthi3212@gmail.com

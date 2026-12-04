@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} - DriverGuard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        
+        /* Email Notification Styles */
+        .notification-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            width: 350px;
+        }
+        
+        .email-notification {
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .email-notification.success {
+            background: linear-gradient(45deg, #52a3ff, #4285f4);
+            color: white;
+        }
+        
+        .email-notification.danger {
+            background: linear-gradient(45deg, #ff5252, #e53935);
+            color: white;
+        }
+        
+        .email-notification.info {
+            background: linear-gradient(45deg, #26c6da, #00acc1);
+            color: white;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .notification-header {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .notification-body {
+            font-size: 13px;
+            opacity: 0.95;
+        }
+        
+        .notification-close {
+            color: white;
+            opacity: 0.7;
+            float: right;
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        .notification-close:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('app.home') }}"><i class="bi bi-shield-lock-fill"></i> DriverGuard</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('app.dashboard') }}">Dashboard</a>
+                        </li>
+                        {% if current_user.user_type == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('app.admin_panel') }}">Admin Panel</a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('app.logout') }}">Logout</a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('app.login') }}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-primary" href="{{ url_for('app.register') }}">Register</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Email Notification Container -->
+    <div class="notification-container" id="notification-container">
+        <!-- Email notifications will be added here dynamically -->
+    </div>
+
+    <main class="container my-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-dark text-white text-center p-4 mt-auto">
+        <p>&copy; 2025 DriverGuard Monitoring System. All Rights Reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Email Notification System -->
+    <script>
+        // Email notification function
+        function showEmailNotification(type, title, message, duration = 6000) {
+            const container = document.getElementById('notification-container');
+            const notificationId = 'notification-' + Date.now();
+            
+            // Create notification HTML
+            const notificationHTML = `
+                <div id="${notificationId}" class="email-notification ${type}" style="padding: 15px;">
+                    <button class="notification-close" onclick="closeNotification('${notificationId}')">&times;</button>
+                    <div class="notification-header">
+                        <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : type === 'danger' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill'} me-2"></i>
+                        ${title}
+                    </div>
+                    <div class="notification-body">${message}</div>
+                </div>
+            `;
+            
+            // Add notification to container
+            container.insertAdjacentHTML('beforeend', notificationHTML);
+            
+            // Auto-remove after duration
+            setTimeout(() => {
+                closeNotification(notificationId);
+            }, duration);
+        }
+        
+        // Close notification function
+        function closeNotification(notificationId) {
+            const notification = document.getElementById(notificationId);
+            if (notification) {
+                notification.style.transform = 'translateX(100%)';
+                notification.style.opacity = '0';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }
+        }
+        
+        // Global functions for different notification types
+        window.showEmailSentNotification = function(alertType, driverName) {
+            const title = 'Email Alert Sent Successfully';
+            const message = `Safety alert email sent for ${alertType.replace('_', ' ')} detection${driverName ? ' - Driver: ' + driverName : ''}`;
+            showEmailNotification('success', title, message, 6000);
+        };
+        
+        window.showEmailErrorNotification = function(error) {
+            const title = 'Email Send Failed';
+            const message = `Failed to send alert email: ${error}`;
+            showEmailNotification('danger', title, message, 8000);
+        };
+        
+        window.showEmailInfoNotification = function(message) {
+            const title = 'Email System';
+            showEmailNotification('info', title, message, 4000);
+        };
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Admin Dashboard - Driver Alerts</h1>
+
+{% if not grouped_notifications %}
+    <div class="alert alert-info text-center">
+        <h4 class="alert-heading">All Clear!</h4>
+        <p>No alerts have been recorded yet.</p>
+    </div>
+{% else %}
+    <div class="accordion" id="driverAccordion">
+        {% for driver_name, notifications in grouped_notifications.items() %}
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="heading-{{ loop.index }}">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ loop.index }}" aria-expanded="false" aria-controls="collapse-{{ loop.index }}">
+                        <strong>Driver: {{ driver_name }}</strong>
+                        <span class="badge bg-danger rounded-pill ms-3">{{ notifications|length }} Alerts</span>
+                    </button>
+                </h2>
+                <div id="collapse-{{ loop.index }}" class="accordion-collapse collapse" aria-labelledby="heading-{{ loop.index }}" data-bs-parent="#driverAccordion">
+                    <div class="accordion-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Event Type</th>
+                                        <th>Screenshot</th>
+                                        <th class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for notification in notifications %}
+                                    <tr>
+                                        <td>{{ notification.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                        <td><span class="badge bg-warning text-dark fs-6">{{ notification.event_type.replace('_', ' ')|title }}</span></td>
+                                        <td>
+                                            {% if notification.screenshot %}
+                                                <a href="{{ url_for('app.serve_screenshot', filename=notification.screenshot) }}" target="_blank">View Image</a>
+                                            {% else %}
+                                                <span class="text-muted">No Image</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            <!-- Button to trigger the modal -->
+                                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ notification.id }}">
+                                                <i class="bi bi-trash-fill"></i> Delete
+                                            </button>
+
+                                            <!-- Delete Confirmation Modal for each notification -->
+                                            <div class="modal fade" id="deleteModal-{{ notification.id }}" tabindex="-1" aria-labelledby="deleteModalLabel-{{ notification.id }}" aria-hidden="true">
+                                                <div class="modal-dialog">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title" id="deleteModalLabel-{{ notification.id }}">Confirm Deletion</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            Are you sure you want to delete the alert from <strong>{{ notification.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</strong>?
+                                                            <br>This action cannot be undone.
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                            <form class="d-inline" method="POST" action="{{ url_for('app.delete_notification', notification_id=notification.id) }}">
+                                                                <button type="submit" class="btn btn-danger">Yes, Delete Alert</button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

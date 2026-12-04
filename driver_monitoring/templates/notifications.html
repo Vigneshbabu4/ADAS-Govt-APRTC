@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Notifications</h2>
+    
+    {% if session['role'] == 'admin' %}
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createNotificationModal">
+            Create Notification
+        </button>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if notifications %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            {% if session['role'] == 'admin' %}
+                                <th>Driver</th>
+                            {% endif %}
+                            <th>Category</th>
+                            <th>Message</th>
+                            <th>Timestamp</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notification in notifications %}
+                            <tr class="{% if not notification.read %}table-info{% endif %}">
+                                {% if session['role'] == 'admin' %}
+                                    <td>{{ notification.user.fullname }}</td>
+                                {% endif %}
+                                <td>
+                                    <span class="badge 
+                                        {% if notification.category == 'drowsiness' %}bg-warning
+                                        {% elif notification.category == 'smoke' %}bg-danger
+                                        {% else %}bg-secondary
+                                        {% endif %}">
+                                        {{ notification.category|title }}
+                                    </span>
+                                </td>
+                                <td>{{ notification.message }}</td>
+                                <td>{{ notification.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if notification.read %}
+                                        <span class="badge bg-success">Read</span>
+                                    {% else %}
+                                        <span class="badge bg-info">New</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-bell fs-1 text-muted mb-3"></i>
+                <h4>No notifications found</h4>
+                <p class="text-muted">You don't have any notifications at this time.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Create Notification Modal (for admins) -->
+{% if session['role'] == 'admin' %}
+<div class="modal fade" id="createNotificationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create Notification</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('create_notification') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Driver</label>
+                        <select class="form-select" name="driver_id" required>
+                            {% for driver in drivers %}
+                                <option value="{{ driver.id }}">{{ driver.fullname }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" name="category" required>
+                            <option value="drowsiness">Drowsiness Alert</option>
+                            <option value="smoke">Smoke Detection</option>
+                            <option value="camera">Camera Issue</option>
+                            <option value="system">System Alert</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Message</label>
+                        <textarea class="form-control" name="message" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Notification</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="jumbotron bg-light p-5 rounded-lg mt-5">
+    <div class="container text-center">
+        <h1 class="display-4">ADAS Management System</h1>
+        <p class="lead">Advanced Driver Assistance System for Vehicle Safety</p>
+        <hr class="my-4">
+        <p>Monitor driver alerts, detect drowsiness and smoke, and manage notifications</p>
+        
+        {% if 'user_id' not in session %}
+            <div class="mt-4">
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg mx-2">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg mx-2">Register</a>
+            </div>
+        {% else %}
+            <div class="mt-4">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg mx-2">Go to Dashboard</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-eye fs-1 text-primary mb-3"></i>
+                <h3 class="card-title">Drowsiness Detection</h3>
+                <p class="card-text">Real-time monitoring of driver alertness with instant notifications when drowsiness is detected.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-fire fs-1 text-danger mb-3"></i>
+                <h3 class="card-title">Smoke Detection</h3>
+                <p class="card-text">Advanced smoke detection system to alert about potential fire hazards in the vehicle.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-bell fs-1 text-warning mb-3"></i>
+                <h3 class="card-title">Notification Management</h3>
+                <p class="card-text">Centralized system for administrators to monitor all alerts and for drivers to view their notifications.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Detection Interface{% endblock %}
+
+{% block extra_css %}
+<style>
+    #video-container {
+        position: relative;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    #live-video {
+        width: 100%;
+        background-color: #000;
+    }
+    .detection-controls {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+    }
+    .alert-indicator {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 100;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Driver Monitoring</h1>
+        <div>
+            <span class="badge bg-{% if detection_active %}success{% else %}danger{% endif %}">
+                {% if detection_active %}ACTIVE{% else %}INACTIVE{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <div id="video-container">
+        <img id="live-video" src="{{ url_for('static', filename='images/placeholder.jpg') }}" alt="Live Feed">
+        
+        <div class="alert-indicator">
+            <div id="alert-status" class="badge bg-secondary">No alerts</div>
+        </div>
+        
+        <div class="detection-controls">
+            {% if not detection_active %}
+            <a href="{{ url_for('start_detection') }}" class="btn btn-success btn-lg">
+                <i class="bi bi-camera-video"></i> Start Detection
+            </a>
+            {% else %}
+            <a href="{{ url_for('stop_detection') }}" class="btn btn-danger btn-lg">
+                <i class="bi bi-stop-circle"></i> Stop Detection
+            </a>
+            {% endif %}
+        </div>
+    </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Recent Alerts</h5>
+                </div>
+                <div class="card-body">
+                    <div id="recent-alerts" class="list-group" style="max-height: 200px; overflow-y: auto;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bus 1 Monitoring Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <h2>Bus 1 Monitoring</h2>
+        </div>
+        <div class="col-md-8">
+            <div class="mb-4">
+                <div id="video-container-1" class="position-relative rounded shadow-lg border border-secondary" style="transition: all 0.3s; border-width: 4px;">
+                    <img id="video-stream-1" src="/video_feed/1" alt="Bus 1 Video Stream" class="w-100 h-auto" style="object-fit: cover;">
+                    <div id="email-indicator-1" class="position-absolute d-none" style="top: 10px; right: 10px;">
+                        <div class="d-flex align-items-center bg-dark px-2 py-1 rounded-pill" style="background-color: rgba(0,0,0,0.7) !important;">
+                            <i class="bi bi-envelope-fill text-warning me-1" style="font-size: 1.25rem;"></i>
+                            <span class="small text-white">Alert Sent</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div id="alert-panel-1" class="card mb-4">
+                <div class="card-body text-center">
+                    <p id="status-text-1" class="h5 mb-0">Status: <span class="fw-bold text-success">Normal</span></p>
+                </div>
+            </div>
+            
+            <div class="card bg-dark">
+                <div class="card-header">
+                    <h5 class="mb-0 text-white">Bus 1 Detection Metrics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-white">Eye Closure (EAR)</span>
+                            <span id="ear-value-1" class="text-white">0.00</span>
+                        </div>
+                        <div class="bg-secondary rounded" style="height: 10px;">
+                            <div id="ear-bar-1" class="bg-primary rounded" style="width: 50%; height: 10px; transition: width 0.3s;"></div>
+                        </div>
+                        <small class="text-muted">Lower = eyes closed</small>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-white">Mouth Openness (MAR)</span>
+                            <span id="mar-value-1" class="text-white">0.00</span>
+                        </div>
+                        <div class="bg-secondary rounded" style="height: 10px;">
+                            <div id="mar-bar-1" class="bg-info rounded" style="width: 30%; height: 10px; transition: width 0.3s;"></div>
+                        </div>
+                        <small class="text-muted">Higher = yawning</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const socket = io();
+    const videoElement = document.getElementById('live-video');
+    const videoElement1 = document.getElementById('video-stream-1');
+    
+    // Join driver-specific room
+    socket.emit('join', {driver_id: '{{ current_user.id }}'});
+    
+    // --- Email Notification Handlers ---
+    
+    // Handle email sent notifications
+    socket.on('email_sent', function(data) {
+        if (data.driver_id === {{ current_user.id }}) {
+            console.log('Email sent notification received:', data);
+            showEmailSentNotification(data.alert_type, data.driver_name);
+        }
+    });
+    
+    // Handle email error notifications
+    socket.on('email_error', function(data) {
+        if (data.driver_id === {{ current_user.id }}) {
+            console.log('Email error notification received:', data);
+            showEmailErrorNotification(data.error);
+        }
+    });
+    
+    // --- Video Feed Handlers ---
+    socket.on('video_feed', function(data) {
+        videoElement.src = 'data:image/jpeg;base64,' + data.image;
+    });
+    
+    // Handle video feed for Bus 1
+    socket.on('video_feed_1', function(data) {
+        if (videoElement1) {
+            videoElement1.src = 'data:image/jpeg;base64,' + data.image;
+        }
+    });
+    
+    // Handle alerts for main stream
+    socket.on('alert', function(data) {
+        handleAlert(data, '', 'recent-alerts', 'alert-status');
+    });
+    
+    // Handle alerts for Bus 1
+    socket.on('alert_1', function(data) {
+        handleAlert(data, '-1', 'recent-alerts', 'status-text-1');
+        
+        // Show email indicator for Bus 1
+        const emailIndicator = document.getElementById('email-indicator-1');
+        if (emailIndicator) {
+            emailIndicator.classList.remove('d-none');
+            setTimeout(() => {
+                emailIndicator.classList.add('d-none');
+            }, 5000);
+        }
+    });
+    
+    // Generic alert handler
+    function handleAlert(data, suffix, alertContainer, statusElement) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'list-group-item list-group-item-' + 
+            (data.type === 'drowsiness' ? 'danger' : 
+             data.type === 'yawn' ? 'warning' : 'info');
+        alertDiv.innerHTML = `
+            <div class="d-flex justify-content-between">
+                <strong>${data.type.toUpperCase()}${suffix ? ' (Bus ' + suffix.replace('-', '') + ')' : ''}</strong>
+                <small>${new Date().toLocaleTimeString()}</small>
+            </div>
+            <small>${data.message}</small>
+        `;
+        
+        if (document.getElementById(alertContainer)) {
+            document.getElementById(alertContainer).prepend(alertDiv);
+        }
+        
+        // Update status
+        const statusEl = document.getElementById(statusElement);
+        if (statusEl) {
+            if (suffix) {
+                // Bus status update
+                const statusSpan = statusEl.querySelector('span');
+                if (statusSpan) {
+                    statusSpan.textContent = data.type.toUpperCase() + ' DETECTED';
+                    statusSpan.className = 'fw-bold text-' + 
+                        (data.type === 'drowsiness' ? 'danger' : 
+                         data.type === 'yawn' ? 'warning' : 'info');
+                }
+            } else {
+                // Main stream status update
+                statusEl.className = 'badge bg-' + 
+                    (data.type === 'drowsiness' ? 'danger' : 
+                     data.type === 'yawn' ? 'warning' : 'info');
+                statusEl.textContent = data.type.toUpperCase() + ' DETECTED';
+            }
+            
+            // Reset after 5 seconds
+            setTimeout(() => {
+                if (suffix) {
+                    const statusSpan = statusEl.querySelector('span');
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Normal';
+                        statusSpan.className = 'fw-bold text-success';
+                    }
+                } else {
+                    statusEl.className = 'badge bg-secondary';
+                    statusEl.textContent = 'No alerts';
+                }
+            }, 5000);
+        }
+    }
+    
+    // Handle metrics for main stream
+    socket.on('metrics', function(data) {
+        updateMetrics(data, '');
+    });
+    
+    // Handle metrics for Bus 1
+    socket.on('metrics_1', function(data) {
+        updateMetrics(data, '-1');
+    });
+    
+    // Generic metrics handler
+    function updateMetrics(data, suffix) {
+        const earValue = document.getElementById('ear-value' + suffix);
+        const marValue = document.getElementById('mar-value' + suffix);
+        const earProgress = document.getElementById('ear-progress' + suffix) || document.getElementById('ear-bar' + suffix);
+        const marProgress = document.getElementById('mar-progress' + suffix) || document.getElementById('mar-bar' + suffix);
+        
+        if (earValue) earValue.textContent = data.ear.toFixed(2);
+        if (marValue) marValue.textContent = data.mar.toFixed(2);
+        
+        // Update progress bars
+        const earPercent = Math.min(100, Math.max(0, (1 - data.ear) * 100));
+        const marPercent = Math.min(100, data.mar / 50 * 100);
+        
+        if (earProgress) {
+            earProgress.style.width = earPercent + '%';
+            if (suffix === '') {
+                // Main stream - Bootstrap progress bars
+                earProgress.className = 'progress-bar ' + (earPercent > 70 ? 'bg-danger' : 'bg-success');
+            } else {
+                // Bus 1 stream - custom styling
+                earProgress.className = (earPercent > 70 ? 'bg-danger' : 'bg-primary') + ' rounded';
+                earProgress.style.height = '10px';
+                earProgress.style.transition = 'width 0.3s';
+            }
+        }
+        
+        if (marProgress) {
+            marProgress.style.width = marPercent + '%';
+            if (suffix === '') {
+                // Main stream - Bootstrap progress bars
+                marProgress.className = 'progress-bar ' + (marPercent > 70 ? 'bg-warning' : 'bg-info');
+            } else {
+                // Bus 1 stream - custom styling
+                marProgress.className = (marPercent > 70 ? 'bg-warning' : 'bg-info') + ' rounded';
+                marProgress.style.height = '10px';
+                marProgress.style.transition = 'width 0.3s';
+            }
+        }
+    }
+    
+    // Simulate Bus 1 data for testing (remove this in production)
+    setInterval(() => {
+        // Simulate random metrics for Bus 1
+        const simulatedData1 = {
+            ear: 0.15 + Math.random() * 0.4,
+            mar: Math.random() * 35
+        };
+        updateMetrics(simulatedData1, '-1');
+        
+        // Occasionally simulate alerts for Bus 1
+        if (Math.random() < 0.08) { // 8% chance every interval
+            const alertTypes = ['drowsiness', 'yawn', 'distraction'];
+            const randomAlert = alertTypes[Math.floor(Math.random() * alertTypes.length)];
+            handleAlert({
+                type: randomAlert,
+                message: `${randomAlert} detected in Bus 1`
+            }, '-1', 'recent-alerts', 'status-text-1');
+            
+            // Show email indicator
+            const emailIndicator = document.getElementById('email-indicator-1');
+            if (emailIndicator) {
+                emailIndicator.classList.remove('d-none');
+                setTimeout(() => {
+                    emailIndicator.classList.add('d-none');
+                }, 5000);
+            }
+        }
+    }, 4000); // Update every 4 seconds
+});
+</script>
+{% endblock %}

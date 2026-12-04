@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Welcome, {{ current_user.username }}!</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Live Monitoring</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    {% if monitoring_active %}
+                        <a href="{{ url_for('app.stop_monitoring') }}" class="btn btn-danger">Stop Monitoring</a>
+                        <span class="badge bg-success ms-2">SYSTEM ACTIVE</span>
+                    {% else %}
+                        <a href="{{ url_for('app.start_monitoring') }}" class="btn btn-success">Start Monitoring</a>
+                        <span class="badge bg-danger ms-2">SYSTEM INACTIVE</span>
+                    {% endif %}
+                </div>
+                <div id="video-container" class="bg-dark p-2 rounded border border-4 border-secondary">
+                    <img id="video-feed" src="https://www.magna.com/images/default-source/driver-monitoring-system/dms.jpg?sfvrsn=c1cf41d1_4" alt="Video feed will appear here when monitoring starts." class="img-fluid rounded">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Recent Alerts</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event</th>
+                                <th>Screenshot</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for notification in notifications %}
+                            <tr>
+                                <td>{{ notification.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                <td><span class="badge bg-warning text-dark">{{ notification.event_type.replace('_', ' ')|title }}</span></td>
+                                <td>
+                                    <a href="{{ url_for('app.serve_screenshot', filename=notification.screenshot.split('/')[-1]) }}" target="_blank">View Image</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center">No alerts recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Live Status</h5>
+            </div>
+            <div class="card-body">
+                <div id="status-panel" class="alert alert-success text-center" role="alert">
+                    <strong id="status-text">Status: Normal</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Live Metrics</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <strong>Eye Aspect Ratio (EAR)</strong>
+                        <span id="ear-value">N/A</span>
+                    </div>
+                    <div class="progress" style="height: 15px;">
+                        <div id="ear-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <div class="form-text">Lower value indicates eye closure.</div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between">
+                        <strong>Mouth Aspect Ratio (MAR)</strong>
+                        <span id="mar-value">N/A</span>
+                    </div>
+                    <div class="progress" style="height: 15px;">
+                        <div id="mar-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <div class="form-text">Higher value indicates yawning.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+             <div class="card-header">
+                <h5 class="mb-0">Total Alerts</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Drowsiness:</strong> <span class="badge bg-danger">{{ alert_counts.drowsiness }}</span></p>
+                <p><strong>Yawn:</strong> <span class="badge bg-warning text-dark">{{ alert_counts.yawn }}</span></p>
+                <p><strong>Camera Block:</strong> <span class="badge bg-secondary">{{ alert_counts.camera_block }}</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // --- Configuration ---
+    const THRESHOLDS = {
+        EAR: 0.22, // Below this value is considered drowsiness
+        MAR: 0.35  // Above this value is considered a yawn
+    };
+    
+    // --- Element Cache ---
+    const elements = {
+        videoFeed: document.getElementById('video-feed'),
+        videoContainer: document.getElementById('video-container'),
+        statusPanel: document.getElementById('status-panel'),
+        statusText: document.getElementById('status-text'),
+        earValue: document.getElementById('ear-value'),
+        earBar: document.getElementById('ear-bar'),
+        marValue: document.getElementById('mar-value'),
+        marBar: document.getElementById('mar-bar')
+    };
+    
+    // --- Socket.IO Connection ---
+    const socket = io();
+
+    socket.on('connect', () => {
+        console.log('Connected to the real-time server!');
+    });
+
+    // --- Email Notification Handlers ---
+    
+    /**
+     * Handles email sent notifications
+     */
+    socket.on('email_sent', function(data) {
+        if (data.driver_id === {{ current_user.id }}) {
+            console.log('Email sent notification received:', data);
+            showEmailSentNotification(data.alert_type, data.driver_name);
+        }
+    });
+    
+    /**
+     * Handles email error notifications
+     */
+    socket.on('email_error', function(data) {
+        if (data.driver_id === {{ current_user.id }}) {
+            console.log('Email error notification received:', data);
+            showEmailErrorNotification(data.error);
+        }
+    });
+
+    // --- Event Handlers ---
+
+    /**
+     * Handles incoming video frames from the server.
+     */
+    socket.on('video_feed', function(data) {
+        if (data.driver_id === {{ current_user.id }}) {
+            elements.videoFeed.src = 'data:image/jpeg;base64,' + data.image;
+        }
+    });
+
+    /**
+     * Handles real-time driver metrics (EAR, MAR) to update the UI dynamically.
+     */
+    socket.on('driver_metrics', function(data) {
+        if (data.driver_id !== {{ current_user.id }}) return;
+
+        const ear = parseFloat(data.ear);
+        const mar = parseFloat(data.mar);
+        
+        // Update metric values
+        elements.earValue.textContent = ear.toFixed(2);
+        elements.marValue.textContent = mar.toFixed(2);
+
+        // Update progress bars
+        updateProgressBar(elements.earBar, ear, 0.4, THRESHOLDS.EAR, false); // Lower is worse
+        updateProgressBar(elements.marBar, mar, 0.6, THRESHOLDS.MAR, true);  // Higher is worse
+
+        // Update status panel based on metrics
+        updateStatus(ear, mar);
+    });
+
+    /**
+     * Handles confirmed alerts from the server.
+     * Reloads the page to update the "Recent Alerts" table and "Total Alerts" counts,
+     * which are rendered server-side.
+     */
+    socket.on('driver_alert', function(data) {
+        if (data.driver_id === {{ current_user.id }}) {
+            console.log('Alert received:', data.alert_type);
+            // Reload the page to refresh server-rendered data like the alert list and counts.
+            // A timeout allows the user to see the live status change before the refresh.
+            setTimeout(() => location.reload(), 1500);
+        }
+    });
+
+    // --- Helper Functions ---
+
+    /**
+     * Updates a progress bar's width and color.
+     * @param {HTMLElement} barElement The progress bar element.
+     * @param {number} value The current metric value.
+     * @param {number} maxValue The expected maximum value for scaling the bar.
+     * @param {number} threshold The alert threshold for the metric.
+     * @param {boolean} higherIsWorse If true, values above threshold are bad. If false, values below are bad.
+     */
+    function updateProgressBar(barElement, value, maxValue, threshold, higherIsWorse) {
+        const percentage = Math.min(100, Math.max(0, (value / maxValue) * 100));
+        barElement.style.width = percentage + '%';
+
+        let isAlert = higherIsWorse ? (value > threshold) : (value < threshold);
+        
+        // Toggle Bootstrap background color classes
+        barElement.classList.toggle('bg-danger', isAlert);
+        barElement.classList.toggle('bg-success', !isAlert);
+    }
+
+    /**
+     * Updates the status panel and video feed border based on current metrics.
+     * @param {number} ear The current Eye Aspect Ratio.
+     * @param {number} mar The current Mouth Aspect Ratio.
+     */
+    function updateStatus(ear, mar) {
+        let status = 'Normal';
+        let alertClass = 'alert-success';
+        let borderClass = 'border-secondary';
+
+        if (ear < THRESHOLDS.EAR) {
+            status = 'Drowsiness Detected!';
+            alertClass = 'alert-danger';
+            borderClass = 'border-danger';
+        } else if (mar > THRESHOLDS.MAR) {
+            status = 'Yawning Detected';
+            alertClass = 'alert-warning';
+            borderClass = 'border-warning';
+        }
+        
+        elements.statusText.textContent = `Status: ${status}`;
+        elements.statusPanel.className = `alert ${alertClass} text-center`;
+        elements.videoContainer.className = `bg-dark p-2 rounded border border-4 ${borderClass}`;
+    }
+});
+</script>
+{% endblock %}

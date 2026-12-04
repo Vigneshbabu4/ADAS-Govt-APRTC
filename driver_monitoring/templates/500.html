@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Server Error{% endblock %}
+{% block content %}
+<div class="text-center py-20">
+    <h1 class="text-6xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-red-500 to-orange-400">500</h1>
+    <h2 class="mt-4 text-3xl font-bold text-slate-200">Internal Server Error</h2>
+    <p class="mt-4 text-slate-400">Something went wrong on our end. Please try again later.</p>
+    <div class="mt-6">
+        <a href="{{ url_for('app.home') }}" class="px-5 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold text-white">Go back home</a>
+    </div>
+</div>
+{% endblock %}
